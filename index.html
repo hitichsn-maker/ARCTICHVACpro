@@ -1,0 +1,1688 @@
+
+html_content = '''<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCTIC - HVAC Calculation System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+    <!-- نظام الأمان -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <div class="logo-section">
+                <div class="arctic-logo">❄️ ARCTIC</div>
+                <p>نظام حسابات التكييف والتبريد</p>
+            </div>
+            <h3>تسجيل الدخول</h3>
+            <input type="password" id="adminPassword" placeholder="كلمة المرور">
+            <button onclick="checkLogin()">دخول</button>
+            <p id="loginError" class="error-msg"></p>
+        </div>
+    </div>
+
+    <!-- المحتوى الرئيسي -->
+    <div id="mainContent" class="hidden">
+        <!-- Header -->
+        <header class="main-header">
+            <div class="container">
+                <div class="logo">❄️ ARCTIC</div>
+                <nav>
+                    <a href="#loads" onclick="showSection('loads')">حساب الأحمال</a>
+                    <a href="#duct" onclick="showSection('duct')">حساب الدكت</a>
+                    <a href="#pricing" onclick="showSection('pricing')">التسعير</a>
+                    <a href="#quotation" onclick="showSection('quotation')">عرض السعر</a>
+                </nav>
+                <button class="logout-btn" onclick="logout()">خروج</button>
+            </div>
+        </header>
+
+        <!-- قسم حساب الأحمال -->
+        <section id="loads" class="section active">
+            <div class="container">
+                <h2>🔥 حساب أحمال التكييف (ASHRAE Standards)</h2>
+                
+                <div class="calc-grid">
+                    <div class="input-card">
+                        <h3>معلومات المساحة</h3>
+                        <div class="form-group">
+                            <label>الطول (متر)</label>
+                            <input type="number" id="roomLength" placeholder="مثال: 5">
+                        </div>
+                        <div class="form-group">
+                            <label>العرض (متر)</label>
+                            <input type="number" id="roomWidth" placeholder="مثال: 4">
+                        </div>
+                        <div class="form-group">
+                            <label>الارتفاع (متر)</label>
+                            <input type="number" id="roomHeight" placeholder="مثال: 3">
+                        </div>
+                        <div class="form-group">
+                            <label>عدد الأشخاص</label>
+                            <input type="number" id="occupants" placeholder="مثال: 4">
+                        </div>
+                    </div>
+
+                    <div class="input-card">
+                        <h3>الظروف البيئية</h3>
+                        <div class="form-group">
+                            <label>درجة الحرارة الخارجية (°C)</label>
+                            <input type="number" id="outdoorTemp" value="45">
+                        </div>
+                        <div class="form-group">
+                            <label>درجة الحرارة الداخلية المطلوبة (°C)</label>
+                            <input type="number" id="indoorTemp" value="24">
+                        </div>
+                        <div class="form-group">
+                            <label>الاتجاه</label>
+                            <select id="orientation">
+                                <option value="1.0">شمال</option>
+                                <option value="1.15">جنوب</option>
+                                <option value="1.1">شرق</option>
+                                <option value="1.05">غرب</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>عزل المبنى</label>
+                            <select id="insulation">
+                                <option value="1.0">جيد</option>
+                                <option value="1.2">متوسط</option>
+                                <option value="1.4">ضعيف</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="input-card">
+                        <h3>النوافذ والأجهزة</h3>
+                        <div class="form-group">
+                            <label>مساحة الزجاج (م²)</label>
+                            <input type="number" id="glassArea" placeholder="مثال: 4">
+                        </div>
+                        <div class="form-group">
+                            <label>أجهزة كهربائية (واط)</label>
+                            <input type="number" id="equipmentWatts" placeholder="مثال: 500">
+                        </div>
+                        <div class="form-group">
+                            <label>إضاءة (واط/م²)</label>
+                            <input type="number" id="lightingWatts" value="15">
+                        </div>
+                    </div>
+                </div>
+
+                <button class="calc-btn" onclick="calculateLoad()">حساب الأحمال</button>
+
+                <div id="loadResults" class="results-section hidden">
+                    <h3>النتائج</h3>
+                    <div class="results-grid">
+                        <div class="result-box">
+                            <span class="label">الحمل الكلي (BTU/hr)</span>
+                            <span class="value" id="totalBTU">0</span>
+                        </div>
+                        <div class="result-box">
+                            <span class="label">الحمل الكلي (Ton)</span>
+                            <span class="value" id="totalTons">0</span>
+                        </div>
+                        <div class="result-box">
+                            <span class="label">الحمل بالكيلووات</span>
+                            <span class="value" id="totalKW">0</span>
+                        </div>
+                        <div class="result-box">
+                            <span class="label">مقاس المكيف المقترح</span>
+                            <span class="value" id="recommendedAC">0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="detailed-calc">
+                        <h4>تفاصيل الحسابات:</h4>
+                        <ul id="calcDetails"></ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم حساب الدكت -->
+        <section id="duct" class="section hidden">
+            <div class="container">
+                <h2>📐 حسابات الدكت (SMACNA Standards)</h2>
+                
+                <div class="calc-grid">
+                    <div class="input-card">
+                        <h3>تصميم الدكت</h3>
+                        <div class="form-group">
+                            <label>معدل تدفق الهواء (CFM)</label>
+                            <input type="number" id="airflowCFM" placeholder="مثال: 1200">
+                        </div>
+                        <div class="form-group">
+                            <label>سرعة الهواء (m/s)</label>
+                            <input type="number" id="airVelocity" value="3.5">
+                        </div>
+                        <div class="form-group">
+                            <label>نوع الدكت</label>
+                            <select id="ductType">
+                                <option value="rectangular">مستطيل</option>
+                                <option value="circular">دائري</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="rectDims">
+                            <label>الارتفاع المتاح (mm)</label>
+                            <input type="number" id="ductHeight" placeholder="مثال: 300">
+                        </div>
+                    </div>
+
+                    <div class="input-card">
+                        <h3>الاكسسوارات</h3>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="hasDamper"> Damper (سدادة)</label>
+                            <label><input type="checkbox" id="hasGrille"> Grille (موزع)</label>
+                            <label><input type="checkbox" id="hasDiffuser"> Diffuser (مشتت)</label>
+                            <label><input type="checkbox" id="hasFlex"> Flex Duct (مواسير مرنة)</label>
+                            <label><input type="checkbox" id="hasVAV"> VAV Box (صندوق متغير)</label>
+                            <label><input type="checkbox" id="hasSilencer"> Silencer (مخمد صوت)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="calc-btn" onclick="calculateDuct()">حساب الدكت</button>
+
+                <div id="ductResults" class="results-section hidden">
+                    <h3>نتائج حسابات الدكت</h3>
+                    <div class="results-grid">
+                        <div class="result-box">
+                            <span class="label">قطر الدكت المكافئ (mm)</span>
+                            <span class="value" id="ductDiameter">0</span>
+                        </div>
+                        <div class="result-box">
+                            <span class="label">عرض الدكت المستطيل (mm)</span>
+                            <span class="value" id="ductWidth">0</span>
+                        </div>
+                        <div class="result-box">
+                            <span class="label">مساحة المقطع (m²)</span>
+                            <span class="value" id="ductArea">0</span>
+                        </div>
+                        <div class="result-box">
+                            <span class="label">سقوط الضغط (Pa)</span>
+                            <span class="value" id="pressureDrop">0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="accessories-list" id="accessoriesList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم التسعير -->
+        <section id="pricing" class="section hidden">
+            <div class="container">
+                <h2>💰 قائمة الأسعار والمواد</h2>
+                
+                <div class="pricing-tabs">
+                    <button class="tab-btn active" onclick="showPricingTab('equipment')">المعدات</button>
+                    <button class="tab-btn" onclick="showPricingTab('ducts')">الدكت والمواسير</button>
+                    <button class="tab-btn" onclick="showPricingTab('accessories')">الاكسسوارات</button>
+                    <button class="tab-btn" onclick="showPricingTab('insulation')">العزل</button>
+                </div>
+
+                <div id="equipment" class="pricing-content active">
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th>البند</th>
+                                <th>الوحدة</th>
+                                <th>السعر (ريال)</th>
+                                <th>الكمية</th>
+                                <th>الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="equipmentTable"></tbody>
+                    </table>
+                </div>
+
+                <div id="ducts" class="pricing-content hidden">
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th>البند</th>
+                                <th>الوحدة</th>
+                                <th>السعر (ريال)</th>
+                                <th>الكمية</th>
+                                <th>الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ductsTable"></tbody>
+                    </table>
+                </div>
+
+                <div id="accessories" class="pricing-content hidden">
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th>البند</th>
+                                <th>الوحدة</th>
+                                <th>السعر (ريال)</th>
+                                <th>الكمية</th>
+                                <th>الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="accessoriesTable"></tbody>
+                    </table>
+                </div>
+
+                <div id="insulation" class="pricing-content hidden">
+                    <table class="pricing-table">
+                        <thead>
+                            <tr>
+                                <th>البند</th>
+                                <th>الوحدة</th>
+                                <th>السعر (ريال)</th>
+                                <th>الكمية</th>
+                                <th>الإجمالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="insulationTable"></tbody>
+                    </table>
+                </div>
+
+                <div class="total-section">
+                    <h3>الإجمالي: <span id="grandTotal">0</span> ريال</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- قسم عرض السعر -->
+        <section id="quotation" class="section hidden">
+            <div class="container">
+                <h2>📄 إنشاء عرض سعر احترافي</h2>
+                
+                <div class="quotation-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>اسم العميل</label>
+                            <input type="text" id="clientName" placeholder="اسم العميل">
+                        </div>
+                        <div class="form-group">
+                            <label>اسم المشروع</label>
+                            <input type="text" id="projectName" placeholder="اسم المشروع">
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>التاريخ</label>
+                            <input type="date" id="quoteDate">
+                        </div>
+                        <div class="form-group">
+                            <label>رقم العرض</label>
+                            <input type="text" id="quoteNumber" placeholder="QT-001">
+                        </div>
+                    </div>
+
+                    <h3>بنود العرض</h3>
+                    <div id="quoteItems">
+                        <div class="quote-item">
+                            <input type="text" placeholder="البيان" class="item-desc">
+                            <input type="text" placeholder="الوحدة" class="item-unit">
+                            <input type="number" placeholder="الكمية" class="item-qty">
+                            <input type="number" placeholder="السعر" class="item-price">
+                            <button onclick="removeQuoteItem(this)">حذف</button>
+                        </div>
+                    </div>
+                    <button class="add-item-btn" onclick="addQuoteItem()">+ إضافة بند</button>
+
+                    <div class="form-group terms-section">
+                        <label>شروط العرض</label>
+                        <textarea id="terms" rows="4">سعر التركيب شامل المواد والعمالة
+ضمان عامان على الأعمال والمعدات
+مدة التنفيذ حسب الاتفاق
+سعر العرض صالح لمدة 15 يوم</textarea>
+                    </div>
+                </div>
+
+                <div class="export-buttons">
+                    <button class="export-btn pdf-btn" onclick="exportPDF()">📄 تصدير PDF</button>
+                    <button class="export-btn excel-btn" onclick="exportExcel()">📊 تصدير Excel</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <div class="container">
+                <p>❄️ ARCTIC HVAC Solutions | Eng. Hassan</p>
+                <p>Email: arctichvaccool@gmail.com</p>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>'''
+
+with open('/mnt/kimi/output/index.html', 'w', encoding='utf-8') as f:
+    f.write(html_content)
+
+print("✅ تم إنشاء index.html بنجاح")
+
+css_content = '''/* ===== CSS Variables ===== */
+:root {
+    --primary: #0066cc;
+    --primary-dark: #004c99;
+    --secondary: #00a8e8;
+    --accent: #ff6b35;
+    --dark: #1a1a2e;
+    --light: #f8f9fa;
+    --success: #28a745;
+    --warning: #ffc107;
+    --danger: #dc3545;
+    --gray: #6c757d;
+    --shadow: 0 4px 6px rgba(0,0,0,0.1);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.15);
+    --radius: 12px;
+    --transition: all 0.3s ease;
+}
+
+/* ===== Reset & Base ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Tajawal', sans-serif;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    min-height: 100vh;
+    color: var(--dark);
+    line-height: 1.6;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+}
+
+/* ===== Login Modal ===== */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    backdrop-filter: blur(5px);
+}
+
+.modal-content {
+    background: white;
+    padding: 40px;
+    border-radius: var(--radius);
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.logo-section {
+    margin-bottom: 30px;
+}
+
+.arctic-logo {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 10px;
+}
+
+.modal-content h3 {
+    color: var(--dark);
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+}
+
+.modal-content input {
+    width: 100%;
+    padding: 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1rem;
+    margin-bottom: 15px;
+    transition: var(--transition);
+}
+
+.modal-content input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.modal-content button {
+    width: 100%;
+    padding: 15px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.modal-content button:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+}
+
+.error-msg {
+    color: var(--danger);
+    margin-top: 10px;
+    font-size: 0.9rem;
+}
+
+/* ===== Header ===== */
+.main-header {
+    background: linear-gradient(135deg, var(--dark) 0%, #16213e 100%);
+    color: white;
+    padding: 1rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+}
+
+.main-header .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.main-header .logo {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--secondary);
+}
+
+.main-header nav {
+    display: flex;
+    gap: 2rem;
+}
+
+.main-header nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    transition: var(--transition);
+    cursor: pointer;
+}
+
+.main-header nav a:hover {
+    background: rgba(255,255,255,0.1);
+    color: var(--secondary);
+}
+
+.logout-btn {
+    background: var(--danger);
+    color: white;
+    border: none;
+    padding: 0.5rem 1.5rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+.logout-btn:hover {
+    background: #c82333;
+}
+
+/* ===== Sections ===== */
+.section {
+    padding: 3rem 0;
+    display: none;
+}
+
+.section.active {
+    display: block;
+    animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.section h2 {
+    color: var(--dark);
+    margin-bottom: 2rem;
+    font-size: 2rem;
+    text-align: center;
+}
+
+/* ===== Calculation Grid ===== */
+.calc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.input-card {
+    background: white;
+    padding: 2rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+}
+
+.input-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lg);
+}
+
+.input-card h3 {
+    color: var(--primary);
+    margin-bottom: 1.5rem;
+    font-size: 1.3rem;
+    border-bottom: 2px solid var(--secondary);
+    padding-bottom: 0.5rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: var(--dark);
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: var(--transition);
+    font-family: inherit;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.checkbox-group input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary);
+}
+
+/* ===== Buttons ===== */
+.calc-btn {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    margin: 2rem auto;
+    padding: 1rem 2rem;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: var(--shadow);
+}
+
+.calc-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+
+/* ===== Results Section ===== */
+.results-section {
+    background: white;
+    padding: 2rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-top: 2rem;
+}
+
+.results-section h3 {
+    color: var(--primary);
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.result-box {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    text-align: center;
+    transition: var(--transition);
+}
+
+.result-box:hover {
+    transform: scale(1.05);
+}
+
+.result-box .label {
+    display: block;
+    font-size: 0.9rem;
+    opacity: 0.9;
+    margin-bottom: 0.5rem;
+}
+
+.result-box .value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 800;
+}
+
+.detailed-calc {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    margin-top: 1.5rem;
+}
+
+.detailed-calc h4 {
+    color: var(--dark);
+    margin-bottom: 1rem;
+}
+
+.detailed-calc ul {
+    list-style: none;
+}
+
+.detailed-calc li {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    justify-content: space-between;
+}
+
+.detailed-calc li:last-child {
+    border-bottom: none;
+}
+
+/* ===== Pricing Section ===== */
+.pricing-tabs {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+}
+
+.tab-btn {
+    padding: 0.8rem 1.5rem;
+    background: white;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+.tab-btn.active,
+.tab-btn:hover {
+    background: var(--primary);
+    color: white;
+}
+
+.pricing-content {
+    display: none;
+}
+
+.pricing-content.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+}
+
+.pricing-table {
+    width: 100%;
+    background: white;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    border-collapse: collapse;
+}
+
+.pricing-table th {
+    background: var(--primary);
+    color: white;
+    padding: 1rem;
+    text-align: right;
+}
+
+.pricing-table td {
+    padding: 1rem;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.pricing-table tr:hover {
+    background: #f8f9fa;
+}
+
+.pricing-table input[type="number"] {
+    width: 80px;
+    padding: 0.5rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    text-align: center;
+}
+
+.total-section {
+    background: linear-gradient(135deg, var(--success) 0%, #20c997 100%);
+    color: white;
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    text-align: center;
+    margin-top: 2rem;
+    font-size: 1.5rem;
+}
+
+/* ===== Quotation Section ===== */
+.quotation-form {
+    background: white;
+    padding: 2rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 2rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.quote-item {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.quote-item input {
+    padding: 0.8rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.quote-item button {
+    background: var(--danger);
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.add-item-btn {
+    background: var(--success);
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    margin-top: 1rem;
+}
+
+.terms-section {
+    margin-top: 2rem;
+}
+
+.terms-section textarea {
+    width: 100%;
+    padding: 1rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.export-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.export-btn {
+    padding: 1rem 2rem;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.pdf-btn {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    color: white;
+}
+
+.excel-btn {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+}
+
+.export-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+}
+
+/* ===== Footer ===== */
+footer {
+    background: var(--dark);
+    color: white;
+    padding: 2rem 0;
+    text-align: center;
+    margin-top: 3rem;
+}
+
+footer p {
+    margin: 0.5rem 0;
+}
+
+/* ===== Utilities ===== */
+.hidden {
+    display: none !important;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    .main-header .container {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .main-header nav {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .calc-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .results-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .quote-item {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+    
+    .pricing-tabs {
+        justify-content: center;
+    }
+}
+
+/* ===== Accessories List ===== */
+.accessories-list {
+    margin-top: 2rem;
+    background: white;
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.accessories-list h4 {
+    color: var(--primary);
+    margin-bottom: 1rem;
+}
+
+.accessories-list ul {
+    list-style: none;
+}
+
+.accessories-list li {
+    padding: 0.8rem;
+    background: #f8f9fa;
+    margin-bottom: 0.5rem;
+    border-radius: 6px;
+    border-right: 4px solid var(--secondary);
+}
+'''
+
+with open('/mnt/kimi/output/styles.css', 'w', encoding='utf-8') as f:
+    f.write(css_content)
+
+print("✅ تم إنشاء styles.css بنجاح")
+js_content = '''// ===== ARCTIC HVAC Calculation System =====
+// Standards: ASHRAE & SMACNA
+// Author: Eng. Hassan
+
+// ===== Security System =====
+const ADMIN_PASSWORD = 'arctic2024';
+
+function checkLogin() {
+    const input = document.getElementById('adminPassword').value;
+    if (input === ADMIN_PASSWORD) {
+        document.getElementById('loginModal').classList.add('hidden');
+        document.getElementById('mainContent').classList.remove('hidden');
+        initializeData();
+    } else {
+        document.getElementById('loginError').textContent = 'كلمة المرور غير صحيحة!';
+    }
+}
+
+function logout() {
+    document.getElementById('loginModal').classList.remove('hidden');
+    document.getElementById('mainContent').classList.add('hidden');
+    document.getElementById('adminPassword').value = '';
+}
+
+// ===== Navigation =====
+function showSection(sectionId) {
+    document.querySelectorAll('.section').forEach(section => {
+        section.classList.remove('active');
+        section.classList.add('hidden');
+    });
+    document.getElementById(sectionId).classList.remove('hidden');
+    document.getElementById(sectionId).classList.add('active');
+}
+
+// ===== ASHRAE Load Calculation =====
+function calculateLoad() {
+    // Get inputs
+    const length = parseFloat(document.getElementById('roomLength').value) || 0;
+    const width = parseFloat(document.getElementById('roomWidth').value) || 0;
+    const height = parseFloat(document.getElementById('roomHeight').value) || 0;
+    const occupants = parseInt(document.getElementById('occupants').value) || 0;
+    const outdoorTemp = parseFloat(document.getElementById('outdoorTemp').value) || 45;
+    const indoorTemp = parseFloat(document.getElementById('indoorTemp').value) || 24;
+    const orientation = parseFloat(document.getElementById('orientation').value) || 1;
+    const insulation = parseFloat(document.getElementById('insulation').value) || 1;
+    const glassArea = parseFloat(document.getElementById('glassArea').value) || 0;
+    const equipmentWatts = parseFloat(document.getElementById('equipmentWatts').value) || 0;
+    const lightingWatts = parseFloat(document.getElementById('lightingWatts').value) || 15;
+
+    // Calculate area and volume
+    const area = length * width;
+    const volume = area * height;
+    const tempDiff = outdoorTemp - indoorTemp;
+
+    // ASHRAE Calculation Factors
+    const wallUValue = 0.4 * insulation; // W/m²K
+    const roofUValue = 0.3 * insulation;
+    const glassUValue = 3.5;
+    const solarGainFactor = 0.7; // Solar heat gain coefficient
+    
+    // Heat transmission through walls (assuming 4 walls, 20% windows)
+    const wallArea = (2 * (length + width) * height) - glassArea;
+    const wallLoad = wallArea * wallUValue * tempDiff * orientation;
+    
+    // Heat transmission through roof
+    const roofLoad = area * roofUValue * tempDiff * 1.5; // 1.5 for roof factor
+    
+    // Solar gain through glass
+    const solarGain = glassArea * 600 * solarGainFactor * orientation; // 600 W/m² solar radiation
+    const glassConduction = glassArea * glassUValue * tempDiff;
+    const glassLoad = solarGain + glassConduction;
+    
+    // Internal loads
+    const occupantLoad = occupants * 120; // 120 W per person (sensible + latent)
+    const lightingLoad = area * lightingWatts;
+    const equipmentLoad = equipmentWatts;
+    const internalLoad = occupantLoad + lightingLoad + equipmentLoad;
+    
+    // Infiltration load (simplified)
+    const infiltrationLoad = volume * 0.5 * tempDiff * 1.2; // 0.5 ACH, 1.2 air density
+    
+    // Safety factor (10%)
+    const subtotal = wallLoad + roofLoad + glassLoad + internalLoad + infiltrationLoad;
+    const safetyFactor = subtotal * 0.1;
+    const totalLoadWatts = subtotal + safetyFactor;
+    
+    // Convert to BTU/hr and Tons
+    const totalBTU = Math.round(totalLoadWatts * 3.412);
+    const totalTons = (totalBTU / 12000).toFixed(2);
+    const totalKW = (totalLoadWatts / 1000).toFixed(2);
+    
+    // Recommended AC size (round up to nearest 0.5 ton)
+    const recommendedTons = Math.ceil(totalTons * 2) / 2;
+    
+    // Display results
+    document.getElementById('totalBTU').textContent = totalBTU.toLocaleString();
+    document.getElementById('totalTons').textContent = totalTons;
+    document.getElementById('totalKW').textContent = totalKW;
+    document.getElementById('recommendedAC').textContent = recommendedTons + ' Ton';
+    
+    // Detailed breakdown
+    const details = document.getElementById('calcDetails');
+    details.innerHTML = `
+        <li><span>حمل الجدران:</span> <span>${Math.round(wallLoad)} W</span></li>
+        <li><span>حمل السقف:</span> <span>${Math.round(roofLoad)} W</span></li>
+        <li><span>حمل الزجاج:</span> <span>${Math.round(glassLoad)} W</span></li>
+        <li><span>الأشخاص:</span> <span>${Math.round(occupantLoad)} W</span></li>
+        <li><span>الإضاءة:</span> <span>${Math.round(lightingLoad)} W</span></li>
+        <li><span>الأجهزة:</span> <span>${Math.round(equipmentLoad)} W</span></li>
+        <li><span>التسرب:</span> <span>${Math.round(infiltrationLoad)} W</span></li>
+        <li><span>معامل الأمان (10%):</span> <span>${Math.round(safetyFactor)} W</span></li>
+        <li style="font-weight: bold; color: var(--primary);"><span>الإجمالي:</span> <span>${Math.round(totalLoadWatts)} W</span></li>
+    `;
+    
+    document.getElementById('loadResults').classList.remove('hidden');
+}
+
+// ===== SMACNA Duct Calculation =====
+function calculateDuct() {
+    const airflow = parseFloat(document.getElementById('airflowCFM').value) || 0;
+    const velocity = parseFloat(document.getElementById('airVelocity').value) || 3.5;
+    const ductType = document.getElementById('ductType').value;
+    const ductHeight = parseFloat(document.getElementById('ductHeight').value) || 300;
+    
+    // Convert velocity from m/s to fpm for calculations
+    const velocityFPM = velocity * 196.85;
+    
+    // Calculate required area
+    const areaSqFt = airflow / velocityFPM;
+    const areaSqM = areaSqFt * 0.092903;
+    
+    // Circular duct diameter
+    const diameterM = Math.sqrt((4 * areaSqM) / Math.PI);
+    const diameterMM = Math.round(diameterM * 1000);
+    
+    // Rectangular duct dimensions
+    let widthMM;
+    if (ductType === 'rectangular') {
+        const heightM = ductHeight / 1000;
+        const widthM = areaSqM / heightM;
+        widthMM = Math.round(widthM * 1000);
+    } else {
+        widthMM = diameterMM;
+    }
+    
+    // Pressure drop calculation (simplified Darcy-Weisbach)
+    const ductLength = 10; // Assume 10m
+    const hydraulicDiameter = (ductType === 'circular') ? diameterM : (2 * (ductHeight/1000) * (widthMM/1000)) / ((ductHeight/1000) + (widthMM/1000));
+    const reynolds = (velocity * hydraulicDiameter * 1.2) / 0.000018; // Re = ρvD/μ
+    const frictionFactor = 0.316 / Math.pow(reynolds, 0.25); // Blasius for turbulent
+    const pressureDrop = (frictionFactor * ductLength * 1.2 * velocity * velocity) / (2 * hydraulicDiameter);
+    
+    // Display results
+    document.getElementById('ductDiameter').textContent = diameterMM;
+    document.getElementById('ductWidth').textContent = widthMM;
+    document.getElementById('ductArea').textContent = areaSqM.toFixed(3);
+    document.getElementById('pressureDrop').textContent = Math.round(pressureDrop);
+    
+    // Accessories list
+    const accessories = [];
+    if (document.getElementById('hasDamper').checked) accessories.push('Volume Control Damper - حجم مناسب');
+    if (document.getElementById('hasGrille').checked) accessories.push('Air Grille - حسب مقاس الدكت');
+    if (document.getElementById('hasDiffuser').checked) accessories.push('Air Diffuser - حسب التصميم');
+    if (document.getElementById('hasFlex').checked) accessories.push('Flexible Duct - 3 meters');
+    if (document.getElementById('hasVAV').checked) accessories.push('VAV Box - حسب معدل التدفق');
+    if (document.getElementById('hasSilencer').checked) accessories.push('Duct Silencer - حسب مقاس الدكت');
+    
+    const accList = document.getElementById('accessoriesList');
+    if (accessories.length > 0) {
+        accList.innerHTML = '<h4>الاكسسوارات المطلوبة:</h4><ul>' + 
+            accessories.map(acc => '<li>' + acc + '</li>').join('') + '</ul>';
+    } else {
+        accList.innerHTML = '';
+    }
+    
+    document.getElementById('ductResults').classList.remove('hidden');
+}
+
+// ===== Pricing Data =====
+const pricingData = {
+    equipment: [
+        { name: 'مكيف سبليت 1.5 طن', unit: 'وحدة', price: 2500 },
+        { name: 'مكيف سبليت 2 طن', unit: 'وحدة', price: 3200 },
+        { name: 'مكيف سبليت 2.5 طن', unit: 'وحدة', price: 3800 },
+        { name: 'مكيف سبليت 3 طن', unit: 'وحدة', price: 4500 },
+        { name: 'مكيف سبليت 4 طن', unit: 'وحدة', price: 5800 },
+        { name: 'مكيف سبليت 5 طن', unit: 'وحدة', price: 7200 },
+        { name: 'مكيف دكت 3 طن', unit: 'وحدة', price: 5200 },
+        { name: 'مكيف دكت 5 طن', unit: 'وحدة', price: 7800 },
+        { name: 'مكيف دكت 8 طن', unit: 'وحدة', price: 12000 },
+        { name: 'مكيف كاسيت 2 طن', unit: 'وحدة', price: 3500 },
+        { name: 'مكيف كاسيت 3 طن', unit: 'وحدة', price: 4800 },
+        { name: 'مكيف كاسيت 4 طن', unit: 'وحدة', price: 6500 }
+    ],
+    ducts: [
+        { name: 'دكت جالفانيز 0.5mm', unit: 'متر', price: 45 },
+        { name: 'دكت جالفانيز 0.6mm', unit: 'متر', price: 55 },
+        { name: 'دكت جالفانيز 0.8mm', unit: 'متر', price: 70 },
+        { name: 'دكت جالفانيز 1.0mm', unit: 'متر', price: 85 },
+        { name: 'مواسير نحاس 3/8"', unit: 'متر', price: 35 },
+        { name: 'مواسير نحاس 1/2"', unit: 'متر', price: 45 },
+        { name: 'مواسير نحاس 5/8"', unit: 'متر', price: 55 },
+        { name: 'مواسير نحاس 3/4"', unit: 'متر', price: 70 },
+        { name: 'عازل حراري 3/8"', unit: 'متر', price: 8 },
+        { name: 'عازل حراري 1/2"', unit: 'متر', price: 10 },
+        { name: 'عازل حراري 5/8"', unit: 'متر', price: 12 },
+        { name: 'كابل طاقة 4x2.5mm', unit: 'متر', price: 15 },
+        { name: 'كابل طاقة 4x4mm', unit: 'متر', price: 22 },
+        { name: 'كابل طاقة 4x6mm', unit: 'متر', price: 30 }
+    ],
+    accessories: [
+        { name: 'بلاندم (Elbow) 90°', unit: 'قطعة', price: 25 },
+        { name: 'بلاندم (Elbow) 45°', unit: 'قطعة', price: 20 },
+        { name: 'سدادة هواء (Damper)', unit: 'قطعة', price: 35 },
+        { name: 'موزع هواء (Grille)', unit: 'قطعة', price: 80 },
+        { name: 'مشتت هواء (Diffuser)', unit: 'قطعة', price: 120 },
+        { name: 'فلتر هواء', unit: 'قطعة', price: 45 },
+        { name: 'مواسير مرنة (Flex) 6"', unit: 'متر', price: 25 },
+        { name: 'مواسير مرنة (Flex) 8"', unit: 'متر', price: 30 },
+        { name: 'مواسير مرنة (Flex) 10"', unit: 'متر', price: 35 },
+        { name: 'صندوق VAV', unit: 'قطعة', price: 450 },
+        { name: 'مخمد صوت (Silencer)', unit: 'قطعة', price: 280 },
+        { name: 'دعامات تعليق', unit: 'مجموعة', price: 15 },
+        { name: 'شريط لاصق ألمنيوم', unit: 'رول', price: 25 },
+        { name: 'مسامير وصواميل', unit: 'كجم', price: 12 }
+    ],
+    insulation: [
+        { name: 'عازل دكت 25mm (Glass Wool)', unit: 'متر', price: 18 },
+        { name: 'عازل دكت 50mm (Glass Wool)', unit: 'متر', price: 28 },
+        { name: 'عازل دكت 25mm (Rock Wool)', unit: 'متر', price: 22 },
+        { name: 'عازل دكت 50mm (Rock Wool)', unit: 'متر', price: 35 },
+        { name: 'ألمنيوم لعزل الدكت', unit: 'متر', price: 12 },
+        { name: 'غراء عزل', unit: 'علبة', price: 45 },
+        { name: 'شريط لاصق عازل', unit: 'رول', price: 15 },
+        { name: 'مادة مانعة لتسرب الهواء', unit: 'علبة', price: 35 }
+    ]
+};
+
+function initializeData() {
+    renderPricingTable('equipment', 'equipmentTable');
+    renderPricingTable('ducts', 'ductsTable');
+    renderPricingTable('accessories', 'accessoriesTable');
+    renderPricingTable('insulation', 'insulationTable');
+    
+    // Set today's date
+    document.getElementById('quoteDate').valueAsDate = new Date();
+}
+
+function renderPricingTable(category, tableId) {
+    const tbody = document.getElementById(tableId);
+    tbody.innerHTML = pricingData[category].map((item, index) => `
+        <tr>
+            <td>${item.name}</td>
+            <td>${item.unit}</td>
+            <td>${item.price}</td>
+            <td><input type="number" min="0" value="0" onchange="updateTotal('${category}', ${index}, this.value)"></td>
+            <td class="item-total" id="${category}_${index}">0</td>
+        </tr>
+    `).join('');
+}
+
+let totals = { equipment: 0, ducts: 0, accessories: 0, insulation: 0 };
+
+function updateTotal(category, index, qty) {
+    const item = pricingData[category][index];
+    const total = item.price * parseInt(qty || 0);
+    document.getElementById(`${category}_${index}`).textContent = total;
+    
+    // Recalculate category total
+    totals[category] = 0;
+    const inputs = document.querySelectorAll(`#${category}Table input`);
+    inputs.forEach((input, idx) => {
+        totals[category] += pricingData[category][idx].price * parseInt(input.value || 0);
+    });
+    
+    updateGrandTotal();
+}
+
+function updateGrandTotal() {
+    const grandTotal = Object.values(totals).reduce((a, b) => a + b, 0);
+    document.getElementById('grandTotal').textContent = grandTotal.toLocaleString();
+}
+
+function showPricingTab(tabId) {
+    document.querySelectorAll('.pricing-content').forEach(content => {
+        content.classList.remove('active');
+        content.classList.add('hidden');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    
+    document.getElementById(tabId).classList.remove('hidden');
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+}
+
+// ===== Quotation System =====
+function addQuoteItem() {
+    const container = document.getElementById('quoteItems');
+    const newItem = document.createElement('div');
+    newItem.className = 'quote-item';
+    newItem.innerHTML = `
+        <input type="text" placeholder="البيان" class="item-desc">
+        <input type="text" placeholder="الوحدة" class="item-unit">
+        <input type="number" placeholder="الكمية" class="item-qty">
+        <input type="number" placeholder="السعر" class="item-price">
+        <button onclick="removeQuoteItem(this)">حذف</button>
+    `;
+    container.appendChild(newItem);
+}
+
+function removeQuoteItem(btn) {
+    btn.parentElement.remove();
+}
+
+// ===== Export PDF (English) =====
+function exportPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    
+    // Header
+    doc.setFontSize(20);
+    doc.setTextColor(0, 102, 204);
+    doc.text('ARCTIC HVAC SOLUTIONS', 105, 20, { align: 'center' });
+    
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text('Professional HVAC Estimation & Installation', 105, 28, { align: 'center' });
+    doc.text('Email: arctichvaccool@gmail.com', 105, 34, { align: 'center' });
+    
+    // Line
+    doc.setDrawColor(0, 102, 204);
+    doc.line(20, 40, 190, 40);
+    
+    // Quotation Info
+    doc.setFontSize(14);
+    doc.setTextColor(0);
+    doc.text('QUOTATION', 20, 50);
+    
+    doc.setFontSize(10);
+    const quoteNum = document.getElementById('quoteNumber').value || 'QT-001';
+    const date = document.getElementById('quoteDate').value || new Date().toISOString().split('T')[0];
+    const client = document.getElementById('clientName').value || 'Client Name';
+    const project = document.getElementById('projectName').value || 'Project Name';
+    
+    doc.text(`Quote No: ${quoteNum}`, 20, 58);
+    doc.text(`Date: ${date}`, 20, 64);
+    doc.text(`Client: ${client}`, 20, 70);
+    doc.text(`Project: ${project}`, 20, 76);
+    
+    // Table
+    const items = [];
+    let total = 0;
+    document.querySelectorAll('.quote-item').forEach(item => {
+        const desc = item.querySelector('.item-desc').value || 'Item';
+        const unit = item.querySelector('.item-unit').value || 'pcs';
+        const qty = parseFloat(item.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(item.querySelector('.item-price').value) || 0;
+        const itemTotal = qty * price;
+        total += itemTotal;
+        items.push([desc, unit, qty.toString(), price.toFixed(2), itemTotal.toFixed(2)]);
+    });
+    
+    doc.autoTable({
+        startY: 85,
+        head: [['Description', 'Unit', 'Qty', 'Unit Price', 'Total']],
+        body: items,
+        theme: 'grid',
+        headStyles: { fillColor: [0, 102, 204], textColor: 255 },
+        styles: { fontSize: 10 },
+        columnStyles: {
+            0: { cellWidth: 70 },
+            1: { cellWidth: 25 },
+            2: { cellWidth: 20 },
+            3: { cellWidth: 30 },
+            4: { cellWidth: 30 }
+        }
+    });
+    
+    // Total
+    const finalY = doc.lastAutoTable.finalY + 10;
+    doc.setFontSize(12);
+    doc.setTextColor(0, 102, 204);
+    doc.text(`Total Amount: ${total.toFixed(2)} SAR`, 150, finalY, { align: 'right' });
+    
+    // Terms
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text('Terms & Conditions:', 20, finalY + 15);
+    doc.setFontSize(9);
+    const terms = document.getElementById('terms').value.split('\\n');
+    let yPos = finalY + 22;
+    terms.forEach(term => {
+        doc.text('• ' + term, 25, yPos);
+        yPos += 5;
+    });
+    
+    // Signature
+    doc.setFontSize(11);
+    doc.setTextColor(0);
+    doc.text('Prepared by:', 20, yPos + 15);
+    doc.setFontSize(12);
+    doc.setTextColor(0, 102, 204);
+    doc.text('Eng. Hassan', 20, yPos + 22);
+    doc.text('ARCTIC HVAC Solutions', 20, yPos + 28);
+    
+    // Save
+    doc.save(`Quotation_${quoteNum}_${client}.pdf`);
+}
+
+// ===== Export Excel =====
+function exportExcel() {
+    const quoteNum = document.getElementById('quoteNumber').value || 'QT-001';
+    const date = document.getElementById('quoteDate').value || new Date().toISOString().split('T')[0];
+    const client = document.getElementById('clientName').value || 'Client';
+    
+    const data = [
+        ['ARCTIC HVAC SOLUTIONS'],
+        ['Quotation'],
+        [''],
+        ['Quote No:', quoteNum],
+        ['Date:', date],
+        ['Client:', client],
+        ['Project:', document.getElementById('projectName').value || 'Project'],
+        [''],
+        ['Description', 'Unit', 'Quantity', 'Unit Price', 'Total']
+    ];
+    
+    let total = 0;
+    document.querySelectorAll('.quote-item').forEach(item => {
+        const desc = item.querySelector('.item-desc').value || 'Item';
+        const unit = item.querySelector('.item-unit').value || 'pcs';
+        const qty = parseFloat(item.querySelector('.item-qty').value) || 0;
+        const price = parseFloat(item.querySelector('.item-price').value) || 0;
+        const itemTotal = qty * price;
+        total += itemTotal;
+        data.push([desc, unit, qty, price, itemTotal]);
+    });
+    
+    data.push(['', '', '', 'Total:', total]);
+    data.push(['']);
+    data.push(['Terms & Conditions:']);
+    document.getElementById('terms').value.split('\\n').forEach(term => {
+        data.push([term]);
+    });
+    data.push(['']);
+    data.push(['Prepared by: Eng. Hassan']);
+    data.push(['ARCTIC HVAC Solutions']);
+    data.push(['Email: arctichvaccool@gmail.com']);
+    
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Quotation');
+    
+    // Set column widths
+    ws['!cols'] = [{ wch: 40 }, { wch: 10 }, { wch: 10 }, { wch: 15 }, { wch: 15 }];
+    
+    XLSX.writeFile(wb, `Quotation_${quoteNum}_${client}.xlsx`);
+}
+
+// ===== Event Listeners =====
+document.addEventListener('DOMContentLoaded', function() {
+    // Enter key for login
+    document.getElementById('adminPassword').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') checkLogin();
+    });
+});
+'''
+
+with open('/mnt/kimi/output/app.js', 'w', encoding='utf-8') as f:
+    f.write(js_content)
+
+print("✅ تم إنشاء app.js بنجاح")
+readme_content = '''# ARCTIC HVAC Calculation System
+
+نظام متكامل لحسابات التكييف والتبريد وفق معايير ASHRAE و SMACNA
+
+## 📁 هيكل الملفات
+
+```
+arctic-hvac/
+├── index.html          # الصفحة الرئيسية
+├── styles.css          # ملف التصميم
+├── app.js             # ملف المنطق البرمجي
+└── README.md          # هذا الملف
+```
+
+## 🚀 طريقة الرفع على GitHub
+
+### الخطوة 1: إنشاء حساب GitHub
+- ادخل على [github.com](https://github.com)
+- سجل حساب جديد (مجاني)
+
+### الخطوة 2: إنشاء مستودع جديد
+1. اضغط على الزر الأخضر "New" أو علامة "+"
+2. اكتب اسم المستودع: `arctic-hvac`
+3. اجعله Public (عام)
+4. اضغط "Create repository"
+
+### الخطوة 3: رفع الملفات
+
+#### الطريقة الأولى: رفع مباشر
+1. افتح المستودع
+2. اضغط على "Add file" → "Upload files"
+3. اسحب الملفات الثلاث (index.html, styles.css, app.js)
+4. اضغط "Commit changes"
+
+#### الطريقة الثانية: استخدام Git
+```bash
+# في جهازك
+mkdir arctic-hvac
+cd arctic-hvac
+
+# انسخ الملفات الثلاث هنا
+
+# ثم نفذ:
+git init
+git add .
+git commit -m "Initial commit"
+git branch -M main
+git remote add origin https://github.com/USERNAME/arctic-hvac.git
+git push -u origin main
+```
+
+### الخطوة 4: تفعيل GitHub Pages
+1. في المستودع، اذهب إلى "Settings"
+2. انزل إلى "Pages" في القائمة اليسرى
+3. في "Source" اختر "Deploy from a branch"
+4. اختر الفرع "main" والمجلد "/ (root)"
+5. اضغط "Save"
+6. انتظر 2-5 دقائق
+7. سيظهر لك الرابط: `https://USERNAME.github.io/arctic-hvac`
+
+## 🔐 بيانات الدخول
+
+- **كلمة المرور:** `arctic2024`
+
+## ⚙️ المميزات
+
+### 1. حساب الأحمال (ASHRAE)
+- حساب دقيق للحمل الحراري
+- يأخذ بعين الاعتبار:
+  - مساحة وحجم المكان
+  - عدد الأشخاص
+  - الاتجاه والعزل
+  - الزجاج والأجهزة
+  - درجات الحرارة الداخلية والخارجية
+- النتيجة: BTU/hr, Tons, kW
+- اقتراح مقاس المكيف المناسب
+
+### 2. حساب الدكت (SMACNA)
+- حساب قطر الدكت الدائري
+- حساب أبعاد الدكت المستطيل
+- حساب سقوط الضغط
+- قائمة الاكسسوارات:
+  - Damper (سدادة)
+  - Grille (موزع)
+  - Diffuser (مشتت)
+  - Flex Duct (مواسير مرنة)
+  - VAV Box
+  - Silencer (مخمد صوت)
+
+### 3. قائمة الأسعار
+- **المعدات:** مكيفات سبليت، دكت، كاسيت
+- **الدكت والمواسير:** جالفانيز، نحاس، عوازل
+- **الاكسسوارات:** بلاندم، سدادات، موزعات، فلاتر
+- **العزل:** Glass Wool, Rock Wool, ألمنيوم
+
+### 4. عرض السعر
+- إنشاء عروض أسعار احترافية
+- تصدير PDF (بالإنجليزية)
+- تصدير Excel
+- ختم الشركة: Eng. Hassan
+- بريد الشركة: arctichvaccool@gmail.com
+
+## 📧 ربط الإيميل
+
+الموقع يعرض بريد الشركة في:
+- تذييل الصفحة (Footer)
+- عروض الأسعار PDF و Excel
+
+**لاستقبال طلبات العملاء:**
+- افتح Gmail على: gmail.com
+- سجل دخول بـ: arctichvaccool@gmail.com
+- كلمة المرور: (اللي حددتها عند إنشاء الإيميل)
+
+## 🛠️ التحديثات المطلوبة
+
+لتغيير كلمة المرور:
+1. افتح `app.js`
+2. غير السطر: `const ADMIN_PASSWORD = 'arctichvaccool2024';`
+3. ارفع الملف مرة أخرى
+
+لتغيير الأسعار:
+1. افتح `app.js`
+2. ابحث عن `pricingData`
+3. عدل الأسعار حسب السوق
+4. ارفع الملف
+
+## 📱 التوافق
+
+- ✅ يعمل على جميع الأجهزة (Responsive)
+- ✅ يعمل على الجوال والتابلت
+- ✅ متوافق مع Chrome, Firefox, Safari, Edge
+
+## 🐛 حل المشاكل
+
+### الموقع لا يفتح:
+- تأكد من رفع جميع الملفات
+- تأكد من أسماء الملفات (حساسة لحالة الأحرف)
+
+### التصدير لا يعمل:
+- تأكد من اتصال الإنترنت (لتحميل مكتبات PDF و Excel)
+- جرب تحديث الصفحة (Ctrl+F5)
+
+### كلمة المرور لا تعمل:
+- تأكد من كتابتها بالإنجليزية
+- تأكد من عدم وجود مسافات
+
+## 📞 الدعم
+
+للمساعدة، تواصل عبر:
+- Email: arctichvaccool@gmail.com
+
+---
+
+**تم التطوير بواسطة:** Eng. Hassan  
+**الشركة:** ARCTIC HVAC Solutions  
+**الإصدار:** 2.0
+'''
+
+with open('/mnt/kimi/output/README.md', 'w', encoding='utf-8') as f:
+    f.write(readme_content)
+
+print("✅ تم إنشاء README.md بنجاح")
+print("\n" + "="*50)
+print("📦 جميع الملفات جاهزة!")
+print("="*50)
+import os
+
+files = os.listdir('/mnt/kimi/output')
+print("📁 الملفات الموجودة في مجلد output:")
+print("-" * 40)
+for file in files:
+    file_path = f'/mnt/kimi/output/{file}'
+    size = os.path.getsize(file_path)
+    print(f"✅ {file:<20} ({size:,} bytes)")
+
+print("\n" + "="*60)
+print("🚀 خطوات رفع الموقع على GitHub:")
+print("="*60)
+print("""
+1. اذهب إلى: https://github.com/new
+2. اسم المستودع: arctic-hvac
+3. اجعله Public
+4. اضغط Create repository
+
+5. في المستودع الجديد، اضغط:
+   "Add file" → "Upload files"
+
+6. ارفع الملفات الأربعة:
+   - index.html
+   - styles.css  
+   - app.js
+   - README.md
+
+7. اضغط "Commit changes"
+
+8. اذهب إلى Settings → Pages
+9. Source: Deploy from a branch
+10. Branch: main / (root)
+11. اضغط Save
+
+12. انتظر 2-5 دقائق
+13. الرابط سيظهر في الأعلى:
+    https://yourusername.github.io/arctic-hvac
+""")
+
+print("="*60)
+print("🔐 كلمة المرور: arctic2024")
+print("="*60)
